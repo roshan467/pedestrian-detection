@@ -11,16 +11,33 @@ Real-time pedestrian detection using the classic Histogram of Oriented Gradients
 ## Files
 ```
 PedestrianDetection/
+├── app.py                  # Streamlit web app (camera/upload/sample) — deploy this
 ├── src/
-│   ├── hog_detector.py     # core detection + NMS logic, static images
-│   ├── video_detector.py   # real-time video/webcam detection with FPS overlay
+│   ├── hog_detector.py     # core detection + NMS logic (file-based + in-memory array API)
+│   ├── video_detector.py   # real-time LOCAL webcam detection with FPS overlay (not for cloud)
 │   ├── test_nms.py         # unit tests for NMS algorithm (5/5 passing)
 │   └── generate_scene.py   # synthetic test image generator
 ├── data/                   # test images
 └── output/                 # annotated output images
 ```
 
-## How to run
+## Deploying to Streamlit Cloud (live, shareable link)
+
+This project now includes `app.py` at the project root — a full web app with **3 ways to test detection**:
+1. **Camera tab** — uses your browser's camera (works on the deployed cloud app too, since capture happens client-side)
+2. **Upload tab** — upload any photo
+3. **Sample Scene tab** — the synthetic test image (correctly shows 0 detections, explained on-page)
+
+Steps to deploy:
+1. Push this repo to GitHub (already done if you're reading this from your repo)
+2. Go to https://share.streamlit.io → "New app"
+3. Select this repo, branch `main`, and set **main file path** to `app.py`
+4. Deploy — you'll get a public URL like `https://your-app-name.streamlit.app`
+
+**Important dependency note:** `requirements.txt` pins `opencv-python-headless==4.10.0.84` specifically. Do not change this to `opencv-python` (needs GUI libraries that break on cloud servers) or leave the version unpinned (a newer OpenCV 5.x release was found to break `cv2.HOGDescriptor()` during testing — pin the version).
+
+## How to run locally
+
 ```bash
 pip install opencv-python numpy pillow
 

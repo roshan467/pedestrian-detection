@@ -44,11 +44,16 @@ def non_max_suppression(boxes, overlap_thresh=0.4):
         order = order[overlap <= overlap_thresh]
     return boxes[keep].astype(int).tolist()
 
-def detect_pedestrians(image_path, output_path, win_stride=(8, 8), padding=(16, 16), scale=1.05):
+def detect_pedestrians_array(img_bgr, win_stride=(8, 8), padding=(16, 16), scale=1.05,
+                              draw_boxes=True):
+    """
+    Same detection logic as detect_pedestrians(), but works directly on an
+    in-memory image array (numpy BGR array) instead of a file path. This is
+    what powers the Streamlit app, since uploaded/camera images arrive as
+    in-memory arrays, not files on disk.
+    """
     hog = build_detector()
-    img = cv2.imread(image_path)
-    if img is None:
-        raise FileNotFoundError(f"Could not read image: {image_path}")
+    img = img_bgr.copy()
 
     start = time.time()
     boxes, weights = hog.detectMultiScale(
@@ -58,17 +63,32 @@ def detect_pedestrians(image_path, output_path, win_stride=(8, 8), padding=(16, 
 
     boxes = non_max_suppression(boxes.tolist() if len(boxes) else [])
 
-    for (x, y, w, h) in boxes:
-        cv2.rectangle(img, (x, y), (x + w, y + h), (0, 255, 0), 2)
-        cv2.putText(img, "Pedestrian", (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.5, (0, 255, 0), 2)
-
-    cv2.imwrite(output_path, img)
+    if draw_boxes:
+        for (x, y, w, h) in boxes:
+            cv2.rectangle(img, (x, y), (x + w, y + h), (0, 255, 0), 2)
+            cv2.putText(img, "Pedestrian", (x, y - 8), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.5, (0, 255, 0), 2)
 
     return {
+        "annotated_image": img,
         "detections": len(boxes),
         "boxes": boxes,
         "inference_time_sec": round(inference_time, 4),
+    }
+
+
+def detect_pedestrians(image_path, output_path, win_stride=(8, 8), padding=(16, 16), scale=1.05):
+    img = cv2.imread(image_path)
+    if img is None:
+        raise FileNotFoundError(f"Could not read image: {image_path}")
+
+    result = detect_pedestrians_array(img, win_stride, padding, scale)
+    cv2.imwrite(output_path, result["annotated_image"])
+
+    return {
+        "detections": result["detections"],
+        "boxes": result["boxes"],
+        "inference_time_sec": result["inference_time_sec"],
     }
 
 if __name__ == "__main__":
